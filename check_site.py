@@ -1,4 +1,4 @@
-"""發布前檢查：--rules 測試比對與命名規則；不加參數則檢查產生好的 data/ 與 docs/。有問題就以 1 結束，網站不更新。"""
+"""檢查規則。`python check_site.py --rules` 用假資料測試比對、命名與資料閘門；site() 檢查產生好的 data/ 與 docs/，由 scripts/validate_data.py 呼叫。"""
 import json
 import re
 import sys
@@ -6,6 +6,7 @@ from pathlib import Path
 
 import blackrock_funds as bf
 import build_site as bs
+from scripts import validate_data as vd
 
 ROOT = Path(__file__).resolve().parent
 
@@ -47,6 +48,10 @@ def rules():
             raise AssertionError("找不到申購按鈕時應報錯")
     finally:
         bf.moneydj_detail, bf.time.sleep = detail, wait
+    old = {"國泰": 200, "玉山": 200, "中信": 200}
+    assert not vd.compare(old, old, 10) and not vd.compare({**old, "玉山": 150}, old, 10), "整體少不到 10% 應通過"
+    assert vd.compare(dict.fromkeys(old, 170), old, 10) and not vd.compare(dict.fromkeys(old, 170), old, 10, True), "整體少超過 10% 應擋下，放行後通過"
+    assert vd.compare({**old, "玉山": 0}, old, 10, True), "任何一家歸零都不可放行"
     gate()
     print("規則測試通過")
 
@@ -117,6 +122,7 @@ def gate():
 
 
 def site():
+    """回傳問題清單；空的代表通過。"""
     from openpyxl import load_workbook
     bad = []
     data = json.loads((ROOT / "data" / "last.json").read_text("utf-8"))
@@ -142,11 +148,9 @@ def site():
         bad.append("Excel 工作表或筆數不符")
     for name, day, _, note in bf.source_dates(data["meta"]):
         print(f"{name}：{day}{'　' + note if note else ''}")
-    if bad:
-        print("\n".join("::error::" + x for x in bad[:30]))
-        sys.exit(1)
-    print(f"網站檢查通過，共 {total} 檔")
+    print(f"共 {total} 檔")
+    return bad
 
 
 if __name__ == "__main__":
-    rules() if "--rules" in sys.argv else site()
+    rules() if "--rules" in sys.argv else sys.exit("檢查網站內容請改用 python scripts/validate_data.py")

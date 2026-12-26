@@ -15,6 +15,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: read                 # 異常通知要查哪個步驟失敗
   issues: write                 # 異常時自動開 Issue
 
 concurrency:
@@ -41,7 +42,9 @@ jobs:
       - run: python -u build_site.py
         env:
           ACCEPT: ${{ inputs.accept }}
-      - run: python -u check_site.py   # 不通過就停在這裡，網站維持原狀
+      - run: python -u scripts/validate_data.py   # 不通過就停在這裡：不存檔、不部署，網站維持原狀
+        env:
+          ACCEPT: ${{ inputs.accept }}
       - name: 存回資料
         run: |
           git config user.name "github-actions[bot]"

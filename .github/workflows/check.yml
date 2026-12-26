@@ -1,0 +1,23 @@
+name: 檢查 PR
+
+# 有人（或 AI）開 PR 時先檢查；只測試，不抓網站、不存檔、不部署
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python check_site.py --rules
+      - run: python build_site.py --publish-only
+      - run: python scripts/validate_data.py

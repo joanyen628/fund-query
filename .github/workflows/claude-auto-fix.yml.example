@@ -1,0 +1,73 @@
+# 選配：讓 Claude 在雲端修爬蟲。副檔名是 .example，GitHub 不會執行；不啟用也不影響任何功能。
+#
+# 啟用步驟（要專案管理者）：
+# 1. 安裝 Claude GitHub App，只授權這個專案：https://github.com/apps/claude
+# 2. Settings → Secrets and variables → Actions → New repository secret，二選一：
+#    - ANTHROPIC_API_KEY：依用量付費
+#    - CLAUDE_CODE_OAUTH_TOKEN：用 Claude Pro／Max 訂閱額度，在自己電腦執行 `claude setup-token` 取得
+#    兩者都不要貼在 Issue、程式碼或對話裡
+# 3. 把這個檔案改名為 claude-auto-fix.yml，合併到 main
+# 4. 在 [爬蟲異常] 的 Issue 留言：@claude 請依 CLAUDE.md 修復並開 PR
+#
+# 安全：
+# - 只有對專案有寫入權限的人留言才會啟動（官方元件會檢查），其他人留言無效。
+# - 「只開 PR、不推 main」靠官方元件的分支限制與下面的指示，不是 GitHub 的硬性鎖定：
+#   每日更新也要寫入 main，所以不能直接禁止。合併前請人看過 PR。
+name: Claude 修復
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  # 進階：更新失敗就自動啟動。每次失敗都會耗用額度，確定要用再取消註解（共兩處）
+  # workflow_run:
+  #   workflows: ["更新基金資料"]
+  #   types: [completed]
+
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number || 'auto' }}
+
+jobs:
+  claude:
+    if: >-
+      (github.event_name != 'workflow_run' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      id-token: write
+    steps:
+      - name: 有沒有設定金鑰
+        id: key
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -n "$KEY" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::還沒有設定金鑰，略過（步驟見檔案開頭）"; fi
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.ok
+      - uses: actions/setup-python@v7
+        if: steps.key.outputs.ok
+        with:
+          python-version: "3.12"
+      - if: steps.key.outputs.ok
+        run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
+      - uses: anthropics/claude-code-action@v1
+        if: steps.key.outputs.ok
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          additional_permissions: |
+            actions: read
+          # 進階：搭配上面的 workflow_run 一起取消註解
+          # prompt: ${{ github.event_name == 'workflow_run' && format('更新失敗，紀錄：{0}。請依 CLAUDE.md 處理；是暫時性問題就不要改程式。要改就先建立 claude/ 開頭的新分支，再開 PR。', github.event.workflow_run.html_url) || '' }}
+          claude_args: |
+            --max-turns 60
+            --permission-mode acceptEdits
+            --allowedTools "Bash(python:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git restore:*),Bash(git switch -c claude/*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(gh run view:*),Bash(gh issue view:*),Bash(gh pr create:*)"
+            --append-system-prompt "先讀 CLAUDE.md 並遵守硬性規則。只能在 claude/ 開頭的分支修改並用 gh pr create 開 PR，不可推送 main、不可合併 PR。開 PR 前執行 .claude/skills/verify/SKILL.md，把每一步的實際輸出貼進 PR；沒跑的要寫明。不可放寬門檻、跳過檢查或使用 ACCEPT。用繁體中文回覆。"

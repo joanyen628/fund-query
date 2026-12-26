@@ -3,7 +3,7 @@
 兩個專案（fund-query、fund-portfolio）各有一份相同的檔案，要改請兩邊一起改。
 
 用法一：python alert.py <這次工作的結果 success/failure>
-- 工作失敗：Issue 附上執行紀錄連結
+- 工作失敗：標題 [爬蟲異常]，附失敗的步驟、驗證沒過的原因與重跑連結
 - 工作成功但 data/health.json 有異常或提醒：列出哪裡、發生什麼、怎麼處理
 - 全部正常：關閉先前的 Issue
 用法二：python alert.py --watch
@@ -20,7 +20,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-TITLE = "資料更新異常，需要處理"
+ALERT, NOTE = "[爬蟲異常]", "[資料提醒]"  # Issue 標題開頭；後面接日期
 WATCH_TITLE = "另一個網站很久沒更新，需要處理"
 ROOT = Path(__file__).resolve().parent
 
@@ -32,18 +32,26 @@ def gh(*args, check=True):
     return r.stdout.strip()
 
 
-def body(status, health, run_url):
-    """回傳 Issue 內容；一切正常時回傳空字串。"""
+def failed_steps(repo):
+    """這次執行中失敗的步驟名稱；查不到就空白。"""
+    out = gh("api", f"repos/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}/jobs", "--jq", '.jobs[].steps[] | select(.conclusion == "failure") | .name', check=False)
+    return out if not out.startswith("{") else ""
+
+
+def body(status, health, run_url, steps="", report=""):
+    """回傳 Issue 內容；一切正常時回傳空字串。steps：失敗的步驟；report：驗證沒過的原因。"""
+    rerun = run_url.split("/runs/")[0] + "/workflows/update.yml"
     problems, notes = health.get("problems", []), health.get("notes", [])
     lines = []
     if status != "success":
         lines += ["## 這次更新沒有完成", "", "網站維持上一版，沒有被改動。",
-                  f"請看[執行紀錄]({run_url})裡第一個紅色 ✗ 的步驟，再對照 README 的「交接急救手冊」。", ""]
+                  *[f"- 失敗的步驟：`{x}`" for x in steps.splitlines()], *[f"- 原因：{x}" for x in report.splitlines()], "",
+                  "請對照 README「交接急救手冊」裡這個步驟的處理方式。", ""]
     else:
         for title, items in (("異常（網頁沿用上一版資料）", problems), ("提醒（不影響其他資料）", notes)):
             if items:
                 lines += [f"## {title}", ""] + [f"- **{x['name']}**：{x['why']}\n  - 處理：{x['fix']}" for x in items] + [""]
-    return "\n".join(lines) + "\n恢復正常後，這張 Issue 會自動關閉。" if lines else ""
+    return "\n".join(lines) + f"\n[重跑一次]({rerun})（按 Run workflow）。恢復正常後，這張 Issue 會自動關閉。\n\n[這次的執行紀錄]({run_url})" if lines else ""
 
 
 def watch(peer, get=None, now=None, wait=20):
@@ -74,14 +82,19 @@ def main():
     run_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
     if sys.argv[1] == "--watch":
         peer = json.loads((ROOT / "docs" / "health.json").read_text("utf-8")).get("peer")
-        return sync(repo, run_url, WATCH_TITLE, watch(peer) if peer else "")
+        return sync(repo, run_url, (WATCH_TITLE,), WATCH_TITLE, watch(peer) if peer else "")
     path = ROOT / "data" / "health.json"
-    sync(repo, run_url, TITLE, body(sys.argv[1], json.loads(path.read_text("utf-8")) if path.exists() else {}, run_url))
+    status, health, report = sys.argv[1], json.loads(path.read_text("utf-8")) if path.exists() else {}, ROOT / "validate_report.txt"
+    failed = status != "success"
+    text = body(status, health, run_url, failed_steps(repo) if failed else "", report.read_text("utf-8") if failed and report.exists() else "")
+    day = f"{datetime.now(timezone(timedelta(hours=8))):%Y-%m-%d}"
+    title = f"{ALERT} {day} 資料更新異常，需要處理" if failed or health.get("problems") else f"{NOTE} {day} 有項目需要人工確認"
+    sync(repo, run_url, (ALERT, NOTE), title, text)
 
 
-def sync(repo, run_url, title, text):
-    """text 有內容：開單或更新；空白：關閉先前的單。"""
-    found = [x for x in json.loads(gh("issue", "list", "-R", repo, "--state", "open", "--limit", "100", "--json", "number,title,body")) if x["title"] == title]
+def sync(repo, run_url, marks, title, text):
+    """text 有內容：開單或更新；空白：關閉先前的單。marks：同類 Issue 的標題開頭。"""
+    found = [x for x in json.loads(gh("issue", "list", "-R", repo, "--state", "open", "--limit", "100", "--json", "number,title,body")) if x["title"].startswith(marks)]
     if not text:
         for x in found:
             gh("issue", "close", str(x["number"]), "-R", repo, "--comment", f"已恢復正常（[這次更新]({run_url})）。")
@@ -93,7 +106,9 @@ def sync(repo, run_url, title, text):
     else:
         n, strip = str(found[0]["number"]), lambda s: s.replace("\r", "").split("actions/runs/")[0].strip()
         if strip(found[0]["body"]) != strip(text):
-            gh("issue", "edit", n, "-R", repo, "--body", text)
+            old = found[0]["title"]
+            keep = next(m for m in marks if old.startswith(m)) == next(m for m in marks if title.startswith(m))  # 同類就保留最初發生的日期
+            gh("issue", "edit", n, "-R", repo, "--title", old if keep else title, "--body", text)
             gh("issue", "comment", n, "-R", repo, "--body", f"狀況有變，內容已更新（[這次更新]({run_url})）。")
         print(f"::warning::Issue #{n} 仍未解決")
 
