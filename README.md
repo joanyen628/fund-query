@@ -70,6 +70,28 @@
 
 可以把 Issue 內容、該函式與網站網址交給工程師或 AI 工具處理；AI 工具請先讀 [CLAUDE.md](CLAUDE.md)。想在 GitHub 上直接請 Claude 修，見 [選配設定](.github/workflows/claude-auto-fix.yml.example)。改完上傳後，`check_site.py --rules` 會先測試，不通過不會發布。
 
+### 要退回上一版時
+
+多數情況不需要退回，壞資料會自動擋下。只有「錯的內容已經上線」才用得到。
+
+**改程式後壞掉（最常見）：** 到 **Pull requests → Closed**，打開那一張 PR，按最下面的 **Revert**，再合併它產生的新 PR。
+
+**資料錯了：**
+
+1. 到 **Actions → 更新基金資料**，按右上角 **⋯ → Disable workflow**，避免又被自動更新蓋掉。
+2. 打開專案的 `data` 資料夾，按 **History**，找到最後一次正常的那筆，複製它的編號（例如 `a1b2c3d`）。
+3. 在電腦上的專案資料夾執行，把 `a1b2c3d` 換成剛才的編號：
+
+```bash
+git pull && git restore --source=a1b2c3d --staged --worktree data docs && git commit -m "退回上一版資料" && git push
+```
+
+4. 上傳後到 **Actions → 快速發布 → Run workflow** 按一次，約 1 分鐘後網站就會退回。
+如果中信清單 `ctbc_search.json` 是在那之後才更新的，也會一起退回，要再上傳一次。
+5. 問題修好後，回到第 1 步的位置按 **Enable workflow**。忘了開的話，網站會停在舊資料。
+
+不熟指令的話，把這一段和編號交給工程師或 AI 工具處理。
+
 ### 接手當天要做的 3 件事
 
 1. 到專案右上角按 **Watch → All Activity**，才會收到 Issue 的通知信。
