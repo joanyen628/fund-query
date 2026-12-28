@@ -5,7 +5,7 @@
 # 更新時間不在這裡：在 .github/workflows/update.yml 的 cron（GitHub 規定只能寫在那裡）。
 
 site:
-  url: https://toooooooommyccccc05.github.io/fund-query/              # 本站網址（專案移交後會變）
+  url: https://toooooooommyccccc05.github.io/fund-query/              # 本站網址（複製專案後改成自己的）
   portfolio_url: https://toooooooommyccccc05.github.io/fund-portfolio/ # 右上角選單的另一個網站
   counter_url: https://fund-counter.howmanypeople.workers.dev      # 人數統計；留空 "" = 關閉
   max_age_days: 5       # 超過幾天沒更新，網頁上方顯示紅色提醒（平日更新，週末會隔 3 天）

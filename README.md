@@ -6,7 +6,57 @@
 
 非貝萊德或各銀行、證券的官方網站，不構成投資建議；下單前請以各通路公告為準。
 
-## 交接急救手冊
+## 複製到自己的專案使用
+
+任何人都可以複製一份，用自己的 GitHub 帳號更新與維護，不需要伺服器或金鑰。複製後兩份各自獨立，互不影響。
+只想查資料的話，直接開上面的網站就好，不必複製。
+
+`fund-query` 與 `fund-portfolio` 會互相連結、互相監看，建議**兩個都複製**，並把第 1～2 步在兩個專案都做完，再做第 3 步。
+
+### 1. 複製專案
+
+登入 GitHub，在專案頁右上角按 **Fork**，Owner 選自己，**專案名稱不要改**，按 **Create fork**。另一個專案：[fund-portfolio](https://github.com/toooooooommyccccc05/fund-portfolio)。
+
+之後的步驟都在**自己帳號底下的專案**操作。
+
+### 2. 打開功能
+
+複製來的專案，下列功能預設是關閉的：
+
+1. **自動執行：** **Actions** → 按 **I understand my workflows, go ahead and enable them**。
+2. **排程：** 在 Actions 左邊分別點「**更新基金資料**」與「**互相監看**」，看到 **Enable workflow** 就按下去。
+3. **異常通知：** **Settings → General → Features** → 勾選 **Issues**。
+4. **網站：** **Settings → Pages** → Source 選 **GitHub Actions**。
+5. **通知信：** 專案右上角按 **Watch → All Activity**，才會收到 Issue 的通知信。
+
+### 3. 改成自己的網址
+
+用 GitHub 網頁打開 [`sources.yaml`](sources.yaml)，按鉛筆編輯開頭的 `site`，改完按 **Commit changes** 存到 `main`。`你的帳號` 換成自己的 GitHub 帳號：
+
+```yaml
+  url: https://你的帳號.github.io/fund-query/
+  portfolio_url: https://你的帳號.github.io/fund-portfolio/
+  counter_url: ""
+```
+
+`counter_url` 是人數統計，留空就是關閉，不影響查詢。想要自己的統計，見[維護說明](維護說明.md)「人數統計」。
+
+`README.md` 開頭的網站連結也改成自己的。
+
+### 4. 第一次更新
+
+1. 到 **Actions**，等「快速發布」出現綠色勾勾。
+2. 點「**更新基金資料**」→ **Run workflow** → 選項保持預設，再按綠色的 **Run workflow**，約 30～50 分鐘。
+3. 打開 `https://你的帳號.github.io/fund-query/`，確認徽章是綠色，而且右上角選單連到的是自己的網站。
+4. 編輯 `.github/workflows/update.yml`，把 `cron` 的分鐘改一下再存檔（例如 17 改 18）。GitHub 只會把排程失敗的信寄給**最後修改排程的人**。
+
+| 遇到的狀況 | 怎麼處理 |
+|---|---|
+| 網站顯示 404，或 `deploy-pages` 失敗 | 第 2 步的 Pages 還沒開。開好後到 Actions 手動跑一次「快速發布」 |
+| 選單還是連到原本的網站 | 第 3 步沒有存到 `main`，或「快速發布」還沒跑完 |
+| 專案頁出現 **Sync fork** | 只有想拿原專案的新版程式時才按。**不要選 Discard commits**，會把自己的設定與資料蓋掉 |
+
+## 異常處理手冊
 
 **平常不需要做任何事。** 有異常時會自動開一張 GitHub Issue，寫明哪一家、發生什麼、怎麼處理；恢復後自動關閉。
 標題 `[爬蟲異常]` 要處理，`[資料提醒]` 有空再看。
@@ -91,14 +141,6 @@ git pull && git restore --source=a1b2c3d --staged --worktree data docs && git co
 5. 問題修好後，回到第 1 步的位置按 **Enable workflow**。忘了開的話，網站會停在舊資料。
 
 不熟指令的話，把這一段和編號交給工程師或 AI 工具處理。
-
-### 接手當天要做的 3 件事
-
-1. 到專案右上角按 **Watch → All Activity**，才會收到 Issue 的通知信。
-2. 編輯 `.github/workflows/update.yml`，把 `cron` 的分鐘改一下再存檔（例如 17 改 18）。GitHub 只會把排程失敗的信寄給**最後修改排程的人**。
-3. 手動跑一次「更新基金資料」，確認網頁徽章是綠色。
-
-帳號與網址的移交步驟見[維護說明](維護說明.md)。
 
 ## 使用統計
 
