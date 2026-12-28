@@ -21,3 +21,4 @@ jobs:
       - run: python check_site.py --rules
       - run: python build_site.py --publish-only
       - run: python scripts/validate_data.py
+      - run: python scripts/test_alert.py

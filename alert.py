@@ -9,10 +9,13 @@
 用法二：python alert.py --watch
 - 由「互相監看」每天執行：讀另一個網站的 health.json，打不開或太久沒更新就在本專案開 Issue
   （對方的排程整個停掉時，對方自己不會發通知，所以要由這邊看）
+用法三：python alert.py --retry
+- 由「互相監看」每天執行：還有 [爬蟲異常] 就自動重跑一次更新，同一次異常最多 RETRY_LIMIT 次
 同一種狀況同一時間只有一張 Issue；內容有變才留言，不會每次更新都寄信。
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -22,6 +25,8 @@ from pathlib import Path
 
 ALERT, NOTE = "[爬蟲異常]", "[資料提醒]"  # Issue 標題開頭；後面接日期
 WATCH_TITLE = "另一個網站很久沒更新，需要處理"
+RETRY_LIMIT = 2  # 同一次異常最多自動重跑幾次；多半是暫時性問題，一直失敗代表要人處理，不要一直打擾對方網站
+TAIPEI = timezone(timedelta(hours=8))
 ROOT = Path(__file__).resolve().parent
 
 
@@ -51,6 +56,8 @@ def body(status, health, run_url, steps="", report=""):
         for title, items in (("異常（網頁沿用上一版資料）", problems), ("提醒（不影響其他資料）", notes)):
             if items:
                 lines += [f"## {title}", ""] + [f"- **{x['name']}**：{x['why']}\n  - 處理：{x['fix']}" for x in items] + [""]
+    if status != "success" or problems:
+        lines += [f"系統會在每天中午前後自動重跑，最多 {RETRY_LIMIT} 次；還是沒有恢復，才需要處理。", ""]
     return "\n".join(lines) + f"\n[重跑一次]({rerun})（按 Run workflow）。恢復正常後，這張 Issue 會自動關閉。\n\n[這次的執行紀錄]({run_url})" if lines else ""
 
 
@@ -77,8 +84,29 @@ def watch(peer, get=None, now=None, wait=20):
                       "", "恢復正常後，這張 Issue 會自動關閉。"])
 
 
+def retry(repo):
+    """還有未解決的 [爬蟲異常] 就觸發一次「更新基金資料」。次數從 Issue 標題的日期（這次異常開始那天）算起，只算自動觸發的。"""
+    found = [x for x in json.loads(gh("issue", "list", "-R", repo, "--state", "open", "--limit", "100", "--json", "title,createdAt")) if x["title"].startswith(ALERT)]
+    if not found:
+        return print("沒有異常，不需要重跑")
+    day = re.search(r"\d{4}-\d\d-\d\d", found[0]["title"])
+    since = datetime.fromisoformat(day[0] if day else found[0]["createdAt"][:10]).replace(tzinfo=TAIPEI)
+    out = gh("api", f"repos/{repo}/actions/workflows/update.yml/runs?per_page=100", "--jq", ".workflow_runs[] | {created_at, status, event, actor: .actor.login} | tojson")
+    runs = [json.loads(x) for x in out.splitlines()]
+    if any(x["status"] != "completed" for x in runs):
+        return print("更新正在執行，這次不重跑")
+    n = sum(x["event"] == "workflow_dispatch" and x["actor"] == "github-actions[bot]"
+            and datetime.fromisoformat(x["created_at"].replace("Z", "+00:00")) >= since for x in runs)
+    if n >= RETRY_LIMIT:
+        return print(f"::warning::已自動重跑 {n} 次仍未恢復，請照 README「異常處理手冊」處理")
+    gh("workflow", "run", "update.yml", "-R", repo, "--ref", "main")
+    print(f"已觸發自動重跑（第 {n + 1} 次，最多 {RETRY_LIMIT} 次）")
+
+
 def main():
     repo = os.environ["GITHUB_REPOSITORY"]
+    if sys.argv[1] == "--retry":
+        return retry(repo)
     run_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
     if sys.argv[1] == "--watch":
         peer = json.loads((ROOT / "docs" / "health.json").read_text("utf-8")).get("peer")
