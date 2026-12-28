@@ -50,3 +50,33 @@
 | `docs/funds.json`（只在 fund-portfolio） | `{基金ID: 名稱}`，fund-query 的統計頁用來顯示名稱 |
 | 統計服務（程式在 fund-query 的 `counter/`） | 網址在 fund-query `sources.yaml` 的 `counter_url` 與 fund-portfolio `config.py` 的 `COUNTER_URL`。網站代號 `query`、`portfolio` 與事件名稱 `bank:`、`fund:`、`act:` 不可任意改 |
 | 選單網址 | fund-query `sources.yaml` 的 `portfolio_url` 與 fund-portfolio `config.py` 的 `QUERY_URL` |
+
+## Autonomous Verification & Debugging Protocol
+
+你的核心責任不只是寫程式，而是**自己把程式跑起來、驗證結果、發現問題並修復到真正通過**。在沒有完成實際驗證前，不要把驗收工作丟回給人類。
+
+### 1. 先確認驗證手段
+開始修改前，先識別這個專案的驗證指令（例如 `package.json` 的 scripts、`Makefile`、`pyproject.toml` 或既有測試目錄）：
+- Type check / Lint / Build 指令
+- Unit / Integration / E2E 測試指令
+- 若要修 bug，優先撰寫或執行能穩定**重現問題**的最小指令或測試案例
+
+### 2. 自主執行 → 驗證 → 除錯閉環
+每次修改程式碼後，必須自動執行以下循環，直到通過或觸發停止條件：
+1. **Execute & Verify**：實際執行相關的 build、test、lint 或重現腳本（不要只用眼睛讀 code 推論結果）。
+2. **Diagnose Root Cause**：若失敗，完整閱讀 stack trace、log 與相關檔案，找出**根本原因**，不要只修表面症狀。
+3. **Fix**：做出最小且乾淨的修復。
+   - 嚴禁為了讓測試變綠而註解掉測試、放寬斷言（assertion）、硬寫 fallback 或用空的 `try/catch` 吞掉錯誤。
+4. **Re-verify**：重新執行剛剛失敗的驗證項目；通過後，再跑一次影響範圍內的相關測試，確認沒有 regression（改 A 壞 B）。
+
+### 3. 停止條件（防止無窮迴圈）
+- 若**同一個問題連續修復 3 次仍未通過**，立刻停止盲試。
+- 停下來時，簡潔整理：已嘗試過的假設與做法、目前的實際錯誤輸出、以及你推測卡住的真正原因，再交給人類決策。
+
+### 4. 完成回報標準
+回報「完成」時，必須附上：
+- 修改了哪些檔案與根因摘要
+- **實際執行過的驗證指令與結果摘要**（例如：幾個測試通過、build 是否成功）
+- 若有因環境限制而**無法自動驗證**的部分，明確列出，不要假裝已驗證。
+
+本專案的驗證指令寫在 `.claude/skills/verify/SKILL.md`。上面的規則與「硬性規則」衝突時，以「硬性規則」為準。
