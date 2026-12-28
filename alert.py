@@ -46,7 +46,7 @@ def body(status, health, run_url, steps="", report=""):
     if status != "success":
         lines += ["## 這次更新沒有完成", "", "網站維持上一版，沒有被改動。",
                   *[f"- 失敗的步驟：`{x}`" for x in steps.splitlines()], *[f"- 原因：{x}" for x in report.splitlines()], "",
-                  "請對照 README「交接急救手冊」裡這個步驟的處理方式。", ""]
+                  "請對照 README「異常處理手冊」裡這個步驟的處理方式。", ""]
     else:
         for title, items in (("異常（網頁沿用上一版資料）", problems), ("提醒（不影響其他資料）", notes)):
             if items:

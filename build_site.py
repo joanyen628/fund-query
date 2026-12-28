@@ -160,7 +160,7 @@ def health(meta):
                          "fix": f"開 {bf.SRC['彰銀']['base']} 看網站是否正常；網址有變就改 sources.yaml 的「彰銀」"})
     for b, why in stale.items():
         problems.append({"name": names[b], "why": f"{why}。網頁沿用 {meta['bank'][b]} 的資料",
-                         "fix": f"先開 {base(b)} 看網站是否正常；正常就查 README「交接急救手冊」的對照表"})
+                         "fix": f"先開 {base(b)} 看網站是否正常；正常就查 README「異常處理手冊」的對照表"})
     if meta.get("div_why"):
         problems.append({"name": "MoneyDJ 配息率", "why": meta["div_why"],
                          "fix": f"開 {bf.div_url('SHZ18')} 看頁面是否正常、欄名是否改變"})
