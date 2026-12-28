@@ -16,7 +16,7 @@
 - 設定都在 `sources.yaml`：網址、代碼、分類、門檻。
 - 每家通路一個函式，互不影響，對照表在 README 第三步。
 - 網頁資料內嵌在 `docs/index.html`，不是執行時才讀 JSON。
-- `update.yml` 每個工作日完整更新；`publish.yml` 在程式改動後用上次資料重建；`check.yml` 檢查 PR；`watch.yml` 監看另一個網站。
+- `update.yml` 每個工作日完整更新；`publish.yml` 在程式改動後用上次資料重建；`check.yml` 檢查 PR；`watch.yml` 每天監看另一個網站，並在有 `[爬蟲異常]` 時自動重跑更新（同一次異常最多 2 次，`alert.py` 的 `RETRY_LIMIT`）。
 
 ## 硬性規則
 

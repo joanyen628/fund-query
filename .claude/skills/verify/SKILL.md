@@ -20,7 +20,8 @@ T=$(mktemp -d) && cp -R . "$T/p" && (
   python -m compileall -q blackrock_funds.py build_site.py check_site.py alert.py scripts &&
   python check_site.py --rules &&
   python build_site.py --publish-only &&
-  python scripts/validate_data.py
+  python scripts/validate_data.py &&
+  python scripts/test_alert.py
 ) && echo "通過，重建的網頁在 $T/p/docs"
 ```
 
