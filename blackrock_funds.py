@@ -1761,72 +1761,72 @@ QUERY_HTML = r'''<!DOCTYPE html>
 <meta name="twitter:card" content="summary"><meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6'/%3E%3Cpath d='M7 24v-7h4v7zM14 24V8h4v16zM21 24V13h4v11z' fill='%23ffce00'/%3E%3C/svg%3E">
 <meta name="claude:search" content="依銀行與證券通路查詢貝萊德基金的頁面。選擇通路與標的後，列出基金名稱、年化配息率、風險等級與下單代碼，表格可整張複製。">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#111;--sub:#555;--line:#c9c9c9;--soft:#f2f2f2;--on:#ffce00;--onink:#111}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(16*var(--u))/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 header{background:#000;color:#fff;border-bottom:6px solid #ffce00}
-.w{max-width:1320px;margin:auto;padding:0 20px}
+.w{margin:auto;padding:0 20px}
 header .w{padding-block:18px;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;justify-content:space-between}
-h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;margin:0;font-weight:800}
-header p{margin:0;color:#d0d0d0;font-size:14px}
+h1{font-size:clamp(24px,3.4vw,calc(34*var(--u)));line-height:1.15;margin:0;font-weight:800}
+header p{margin:0;color:#d0d0d0;font-size:calc(14*var(--u))}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 14px}
 button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:700}
 :focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
 #banks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;padding-block:20px 14px}
-#banks button{font-size:17px;font-weight:700;min-height:54px;padding:6px 4px}
-/* 類別文字跟著捲動；字級 19px 粗體，白字在品牌色上符合大字對比 3:1 */
-.cat{position:sticky;top:10px;display:block;font-size:19px;padding:4px 0}
-.src{margin:0 0 10px;font-size:14px;color:var(--sub)}.src b{color:var(--ink)}.old{background:#fff3b0;color:#5c4300;border-radius:4px;padding:1px 6px}
-#dates{margin-top:28px}#dates h2{font-size:18px;margin:0 0 8px}#dates table{width:100%;border-collapse:collapse;font-size:14px}
+#banks button{font-size:calc(17*var(--u));font-weight:700;min-height:54px;padding:6px 4px}
+/* 類別文字由 midCat 放在看得到的範圍正中間；字級 19px 粗體，白字在品牌色上符合大字對比 3:1 */
+.cat{display:block;font-size:calc(19*var(--u));padding:4px 0}
+.src{margin:0 0 10px;font-size:calc(14*var(--u));color:var(--sub)}.src b{color:var(--ink)}.old{background:#fff3b0;color:#5c4300;border-radius:4px;padding:1px 6px}
+#dates{margin-top:28px}#dates h2{font-size:calc(18*var(--u));margin:0 0 8px}#dates table{width:100%;border-collapse:collapse;font-size:calc(14*var(--u))}
 #dates th,#dates td{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}#dates thead th{background:var(--soft);border:0}#dates td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}
 .f{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding-bottom:18px}
-.f>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.f span{color:var(--sub);font-size:14px;margin-right:2px}
+.f>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.f span{color:var(--sub);font-size:calc(14*var(--u));margin-right:2px}
 select,input[type=search]{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 10px}
-main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:24px;padding-bottom:48px;align-items:start}
+main{display:grid;grid-template-columns:calc(290*var(--u)) minmax(0,1fr);gap:24px;padding-bottom:48px;align-items:start}
 aside{background:var(--soft);border-radius:8px;padding:14px}
-aside summary{font-weight:700;font-size:17px;cursor:pointer;min-height:32px}
+aside summary{font-weight:700;font-size:calc(17*var(--u));cursor:pointer;min-height:32px}
 aside input[type=search]{width:100%;margin:8px 0}
 #funds{max-height:62vh;overflow:auto}
-#funds h3{font-size:14px;margin:10px 0 2px;color:var(--sub)}
-#funds label{display:flex;gap:9px;align-items:center;min-height:38px;cursor:pointer;font-size:15px;line-height:1.3}
-#funds input{width:19px;height:19px;flex:none;accent-color:#111111}#funds i{margin-left:auto;font-style:normal;color:var(--sub);font-size:13px}
+#funds h3{font-size:calc(14*var(--u));margin:10px 0 2px;color:var(--sub)}
+#funds label{display:flex;gap:9px;align-items:center;min-height:38px;cursor:pointer;font-size:calc(15*var(--u));line-height:1.3}
+#funds input{width:19px;height:19px;flex:none;accent-color:#111111}#funds i{margin-left:auto;font-style:normal;color:var(--sub);font-size:calc(13*var(--u))}
 .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.bar h2{font-size:21px;margin:0}.bar div{display:flex;flex-wrap:wrap;gap:8px}
+.bar h2{font-size:calc(21*var(--u));margin:0}.bar div{display:flex;flex-wrap:wrap;gap:8px}
 #copy{background:#111111;color:#fff;border-color:#111111;font-weight:700}
 #t{width:100%;border-collapse:collapse;background:#fff;color:#111}
 #t tbody tr{cursor:pointer}
-.note{color:var(--sub);font-size:14px;margin:12px 0 0}
+.note{color:var(--sub);font-size:calc(14*var(--u));margin:12px 0 0}
 .empty{padding:40px 16px;background:var(--soft);border-radius:8px;text-align:center}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#banks{grid-template-columns:repeat(4,minmax(0,1fr))}#funds{max-height:44vh}.w{padding-inline:14px}}
 .x{all:unset;cursor:pointer;display:block;padding-left:1.1em}.x::before{content:"▸";display:inline-block;width:1.1em;margin-left:-1.1em;color:#777}.x[aria-expanded=true]::before{content:"▾"}
 .x:focus-visible{outline:3px solid var(--on);outline-offset:2px}
-#out tr.d>td{border:1px solid #333;background:#f7f7f7;padding:10px 12px}#out tr.d p{margin:0 0 8px;font-size:14px;color:#333}
-.dv{max-height:340px;overflow:auto;border:1px solid var(--line);background:#fff}.dv table{width:100%;border-collapse:collapse;font-size:14px}
+#out tr.d>td{border:1px solid #333;background:#f7f7f7;padding:10px 12px}#out tr.d p{margin:0 0 8px;font-size:calc(14*var(--u));color:#333}
+.dv{max-height:340px;overflow:auto;border:1px solid var(--line);background:#fff}.dv table{width:100%;border-collapse:collapse;font-size:calc(14*var(--u))}
 .dv th{position:sticky;top:0;background:#333;color:#fff;padding:5px 8px;white-space:nowrap}.dv td{padding:4px 8px;text-align:center;border-top:1px solid #e3e3e3;white-space:nowrap;font-variant-numeric:tabular-nums}
 header .w{position:relative;padding-right:84px}#menu{position:absolute;right:20px;top:14px}
 #menu summary{list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:6px;color:#fff}#menu summary::-webkit-details-marker{display:none}#menu summary:hover,#menu[open] summary{background:#333}
 #menu nav{position:absolute;right:0;top:50px;z-index:20;width:min(300px,calc(100vw - 28px));background:#fff;color:#111;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0004;overflow:hidden}
-#menu a{display:block;padding:12px 16px;color:#111;text-decoration:none;font-weight:700}#menu a+a{border-top:1px solid var(--line)}#menu a:hover{background:var(--soft)}#menu a[aria-current]{box-shadow:inset 5px 0 #ffce00}#menu small{display:block;color:var(--sub);font-weight:400;font-size:13px}
+#menu a{display:block;padding:12px 16px;color:#111;text-decoration:none;font-weight:700}#menu a+a{border-top:1px solid var(--line)}#menu a:hover{background:var(--soft)}#menu a[aria-current]{box-shadow:inset 5px 0 #ffce00}#menu small{display:block;color:var(--sub);font-weight:400;font-size:calc(13*var(--u))}
 @media(max-width:860px){#menu{right:14px;top:10px}header .w{padding-right:66px}}
-.hd{text-align:right}.hd p{margin:0}#badge{display:inline-block;margin-top:4px;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:700;text-decoration:none;background:#1d6b3a;color:#fff}#badge.warn{background:#ffce00;color:#111}#badge.bad{background:#c8102e;color:#fff}@media(max-width:860px){.hd{text-align:left}}
+.hd{text-align:right}.hd p{margin:0}#badge{display:inline-block;margin-top:4px;padding:1px 10px;border-radius:99px;font-size:calc(13*var(--u));font-weight:700;text-decoration:none;background:#1d6b3a;color:#fff}#badge.warn{background:#ffce00;color:#111}#badge.bad{background:#c8102e;color:#fff}@media(max-width:860px){.hd{text-align:left}}
 .btn{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:6px;padding:6px 14px;color:var(--ink);text-decoration:none;white-space:nowrap}.btn:hover{background:var(--soft)}.btn:focus-visible{outline:3px solid var(--on);outline-offset:2px}
 /* 「全部」：各家代碼並排，在表格內捲動；表頭、資產類別、基金名稱固定 */
-body.all .w{max-width:1800px}
-#tip{position:fixed;z-index:30;pointer-events:none;border:1px solid #333;border-radius:4px;padding:3px 9px;font-size:14px;font-weight:700;color:#111;white-space:nowrap;box-shadow:0 2px 8px #0003}.all .cd{cursor:help}
-.sc{overflow:auto;max-height:82vh;border:1px solid #333;container-type:inline-size}
-#t.all{--a:84px;--n:356px;border-collapse:separate;border-spacing:0;font-size:14px;font-weight:700}
-.all>thead th{position:sticky;top:0;z-index:3;height:36px;background:#000;color:#fff;padding:4px 8px;white-space:nowrap;border:solid #555;border-width:0 1px 1px 0}
-.all>thead tr+tr th{top:36px;font-size:14px}
+#tip{position:fixed;z-index:30;pointer-events:none;border:1px solid #333;border-radius:4px;padding:3px 9px;font-size:calc(14*var(--u));font-weight:700;color:#111;white-space:nowrap;box-shadow:0 2px 8px #0003}.all .cd{cursor:help}
+.sc{overflow:auto;max-height:82vh;max-height:82svh;border:1px solid #333;container-type:inline-size}
+#t.all{--a:calc(84*var(--u));--n:calc(356*var(--u));border-collapse:separate;border-spacing:0;font-size:calc(14*var(--u));font-weight:700}
+.all>thead th{position:sticky;top:0;z-index:3;height:calc(36*var(--u));background:#000;color:#fff;padding:4px 8px;white-space:nowrap;border:solid #555;border-width:0 1px 1px 0}
+.all>thead tr+tr th{top:calc(36*var(--u));font-size:calc(14*var(--u))}
 .all>tbody>tr>td{border:solid #333;border-width:0 1px 1px 0;padding:5px 8px;text-align:center;white-space:nowrap;background:#fff}
 .all>thead .s1,.all .s1{position:sticky;left:0;width:var(--a);min-width:var(--a)}.all>tbody .s1{z-index:1;vertical-align:top}
 .all>thead .s2,.all .s2{position:sticky;left:var(--a)}.all>tbody>tr>.s2{z-index:1;text-align:left;white-space:normal;min-width:var(--n);max-width:var(--n)}
 .all>thead .s1,.all>thead .s2{z-index:4}.all>tbody>tr>.no{color:#767676;font-weight:400;background:#f2f2f2}
 .all>tbody>tr[data-c]:hover>td:not(.s1){box-shadow:inset 0 0 0 99px #ffce0022}
 #out .all>tbody>tr.d>td{padding:0;text-align:left;font-weight:400;white-space:normal}.all .in{position:sticky;left:var(--a);width:calc(100cqw - var(--a));padding:10px 12px}
-.all .gh{position:sticky;left:calc(var(--a) + var(--n) + 10px)}.all>thead .g{text-align:left}
+.all>thead .g{padding-inline:0;text-align:left}.all .gh{display:inline-block}
+@media(max-width:2100px){#t.all{--n:calc(270*var(--u))}}
 @media(max-width:1250px){#t.all{--n:230px}}
 @media(max-width:860px){#t.all{--a:44px;--n:136px;font-size:13px}.all>tbody>tr>.s2{overflow-wrap:anywhere}.all>thead .s1{white-space:normal;padding:2px;font-size:12px}.all .cat{writing-mode:vertical-rl;margin:auto;letter-spacing:.1em}.all>thead th,.all>tbody>tr>td{padding:5px 6px}.all .in{padding:8px 4px}}
 @media(max-width:600px){#banks button{font-size:15px;padding:6px 2px}
@@ -1834,6 +1834,12 @@ body.all .w{max-width:1800px}
 #t:not(.all)>thead th:nth-child(1){width:34px}#t:not(.all)>thead th:nth-child(3){width:58px}#t:not(.all)>thead th:nth-child(4){width:50px}#t:not(.all)>thead th:nth-child(5){width:78px}#t:not(.all)>tbody>tr[data-c]>td:last-child{font-size:12px!important;padding:6px 2px!important}
 .cat{writing-mode:vertical-rl;margin:auto;letter-spacing:.1em}#out tr.d>td{padding:8px 4px}.dv{overflow-x:auto}.dv table{font-size:11.5px}.dv th,.dv td{padding:4px 2px;white-space:normal}.dv td{white-space:nowrap}
 #dates th,#dates td{padding:6px 4px;font-size:13px}#dates tr>:nth-child(3){display:none}}
+/* 依視窗寬度自動伸縮，不判斷機型：內容撐滿視窗；1600px 以下 --u 為 1px，更寬時字級與欄寬等比放大；env() 避開手機瀏海 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{--u:clamp(1px,.65px + .0219vw,1.6px);--pad:max(clamp(14px,1.55vw,56px),env(safe-area-inset-left),env(safe-area-inset-right))}
+.w{padding-inline:var(--pad)}header .w{padding-right:calc(var(--pad) + 52px)}#menu{right:var(--pad)}
+@media(min-width:1700px){#banks{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
+@media(hover:hover){#t:not(.all)>tbody>tr[data-c]:hover>td:not([rowspan]){box-shadow:inset 0 0 0 99px #ffce0022}}
 </style></head><body><noscript><p style="padding:16px;background:#fff3b0">這個頁面需要開啟 JavaScript 才能查詢；也可以直接<a href="fund-query.xlsx">下載 Excel</a>。</p></noscript>
 <header><div class="w"><h1>貝萊德基金通路查詢</h1><div class="hd"><p id="asof"></p><p id="cnt" hidden></p><p><a id="badge" href="#dates"></a></p></div>
 <details id="menu"><summary aria-label="選單" title="選單"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M0 1.5h22M0 9h22M0 16.5h22" stroke="currentColor" stroke-width="3"/></svg></summary>
@@ -1884,7 +1890,7 @@ function table(){const pick=S.pick[S.bank]||[];let rows=base().filter(pick.lengt
  const bn=D.banks.find(b=>b[0]===S.bank)[1],sr=D.src.find(x=>x[0]===bn),mj=D.src.at(-1);
  $('src').innerHTML=`上架清單、風險等級抓取日 <b>${esc(sr[1])}</b>${sr[3]?` <span class="old">${esc(sr[3])}</span>`:''}　配息率抓取日 <b>${esc(mj[1])}</b>`;$('ttl').textContent=`${bn}　${rows.length} 檔`;
  if(!rows.length){$('out').innerHTML='<p class="empty">目前條件下沒有基金。請改搜尋文字、收費、資產類別或幣別，或按「清除選取」。</p>';return}
- const c='border:1px solid #333;padding:5px 8px;font-weight:bold;font-size:15px;',h=c+'background:#000000;color:#ffffff;text-align:center;white-space:nowrap;';
+ const c=`border:1px solid #333;padding:5px 8px;font-weight:bold;font-size:${plain?'15px':'calc(15*var(--u))'};`,h=c+'background:#000000;color:#ffffff;text-align:center;white-space:nowrap;';
  const sub={後收:' (皆為後收級別)',前收:' (皆為前收級別)'}[S.fee]||'',rl=['國泰','中信'].includes(S.bank)?'風險屬性':'風險等級';
  let s=`<table id="t"><thead><tr>${['資產類別','基金名稱'+sub,'年化配息率',rl,'下單代碼'].map(x=>`<th scope="col" style="${h}">${x}</th>`).join('')}</tr></thead><tbody>`,prev='';
  for(const r of rows){const o=!plain&&OPEN.has(key(r)),y='background:#ffffff;',k=c+'color:#111111;text-align:center;white-space:nowrap;';
@@ -1897,7 +1903,7 @@ function table(){const pick=S.pick[S.bank]||[];let rows=base().filter(pick.lengt
 function tableAll(rows,th){const nb=D.banks.length,bs=D.src.filter(x=>D.banks.some(b=>b[1]===x[0])),old=D.banks.filter(b=>b[0] in (D.meta.stale||{})).map(b=>b[1]),ds0=bs.map(x=>x[1]).sort(),mj=D.src.at(-1);
  $('src').innerHTML=`上架清單抓取日 <b>${esc(ds0[0]===ds0.at(-1)?ds0[0]:ds0[0]+' 至 '+ds0.at(-1))}</b>${old.length?` <span class="old">${esc(old.join('、'))}沿用上次成功的版本</span>`:''}　配息率抓取日 <b>${esc(mj[1])}</b>`;$('ttl').textContent=`全部通路　${rows.length} 檔`;
  if(!rows.length){$('out').innerHTML='<p class="empty">目前條件下沒有基金。請改搜尋文字、收費、資產類別或幣別，或按「清除選取」。</p>';return}
- const c='border:1px solid #333;padding:5px 8px;font-weight:bold;font-size:15px;white-space:nowrap;',y=(cls,css)=>plain?`style="${c}${css}"`:`class="${cls}"`,h='background:#000000;color:#ffffff;text-align:center;',w='background:#ffffff;color:#111111;text-align:';
+ const c=`border:1px solid #333;padding:5px 8px;font-weight:bold;font-size:${plain?'15px':'calc(15*var(--u))'};white-space:nowrap;`,y=(cls,css)=>plain?`style="${c}${css}"`:`class="${cls}"`,h='background:#000000;color:#ffffff;text-align:center;',w='background:#ffffff;color:#111111;text-align:';
  const sub={後收:' (皆為後收級別)',前收:' (皆為前收級別)'}[S.fee]||'';
  let s=`<table id="t"${plain?' style="border-collapse:collapse"':' class="all"'}><thead><tr><th scope="col" rowspan="2" ${y('s1',h)}>資產類別</th><th scope="col" rowspan="2" ${y('s2',h)}>基金名稱${sub}</th><th scope="col" rowspan="2" ${y('',h)}>年化配息率</th><th scope="colgroup" colspan="${nb}" ${y('g',h)}><span class="gh">下單代碼</span></th></tr><tr>${D.banks.map(b=>`<th scope="col" ${y('',h)}>${esc(b[1])}</th>`).join('')}</tr></thead><tbody>`,prev='';
  for(const r of rows){const o=!plain&&OPEN.has(key(r)),[bg,fg]=th[r.asset];s+=`<tr data-c="${esc(r.code)}">`;
@@ -1908,6 +1914,11 @@ function tableAll(rows,th){const nb=D.banks.length,bs=D.src.filter(x=>D.banks.so
  if(!plain){const n=$('out').querySelector('.sc');n.scrollLeft=x;n.scrollTop=z}
  const ds=[...new Set(rows.filter(r=>r.date).map(r=>r.date))].sort();
  $('note').textContent='滑鼠移到代碼上或點一下，會顯示該通路的風險等級。「-」表示該通路的上架清單裡沒有這一檔。資料來源：MoneyDJ、各通路網站。'+(ds.length?`配息基準日 ${ds.length>1?ds[0]+' 至 '+ds.at(-1):ds[0]}。`:'')}
+// 資產類別、「下單代碼」標題的文字放在該格「目前看得到的範圍」正中間，捲動時跟著移動
+const midCat=()=>{const box=$('out').querySelector('.sc'),b=box?.getBoundingClientRect(),hd=box?$('t').tHead.offsetHeight:0,lo=Math.max(0,b?b.top+hd:0),hi=Math.min(innerHeight,b?b.top+box.clientHeight:innerHeight);
+ for(const c of [...$('out').querySelectorAll('.cat')].map(c=>{const q=c.parentNode.getBoundingClientRect(),h=c.offsetHeight,a=Math.max(q.top,lo),z=Math.min(q.bottom,hi),m=z-a<h?q.height/2:(a+z)/2-q.top;return[c,Math.max(0,Math.min(q.height-h,m-h/2))-(c.offsetTop-(c.offsetParent===c.parentNode?0:c.parentNode.offsetTop))]}))c[0].style.transform=`translateY(${c[1]}px)`;
+ const g=$('out').querySelector('.gh');if(g){const q=g.parentNode.getBoundingClientRect(),w=g.offsetWidth,a=Math.max(q.left,$('t').querySelector('.s2').getBoundingClientRect().right),z=Math.min(q.right,b.left+box.clientWidth);g.style.transform=`translateX(${Math.max(0,Math.min(q.width-w,(a+z-w)/2-q.left))}px)`}};
+let midT=0;const midSoon=()=>{midT||=requestAnimationFrame(()=>{midT=0;midCat()})};document.addEventListener('scroll',midSoon,true);addEventListener('resize',midSoon);new MutationObserver(midSoon).observe($('out'),{childList:true});
 function draw(){if(S.asset!=='全部'&&!pool().some(r=>r.bank===S.bank&&r.asset===S.asset))S.asset='全部';btns('banks',[[ALL,'全部'],...D.banks],'bank');btns('fee',[['後收','後收 (B)'],['前收','前收 (A)'],['全部','全部']],'fee');btns('asset',[['全部','全部'],...Object.keys(D.theme[S.bank]).filter(a=>pool().some(r=>r.bank===S.bank&&r.asset===a)).map(a=>[a,a])],'asset');$('cur').value=S.cur;$('sort').setAttribute('aria-pressed',S.sort);funds();table();save()}
 $('cur').innerHTML=['全部',...D.curs].map(c=>`<option>${c}</option>`).join('');
 $('cur').onchange=e=>{S.cur=e.target.value;draw()};$('q').oninput=()=>{funds();table()};$('sort').onclick=()=>{S.sort=!S.sort;draw()};
