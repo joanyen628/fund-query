@@ -240,7 +240,7 @@ def main():
     names = {}
     for r in merged:  # 統計頁把 MoneyDJ 代號換成基金名稱
         names.setdefault(r["mdj"].upper(), r["name"])
-    data = {"counter": bf.COUNTER_URL, "portfolio": bf.SITE["portfolio_url"], "banks": bf.QUERY_BANKS, "names": names}
+    data = {"counter": bf.COUNTER_URL, "portfolio": bf.SITE["portfolio_url"], "banks": {bf.ALL_BANKS: "全部（各家並列）", **bf.QUERY_BANKS}, "names": names}
     page = (ROOT / "stats_page.html").read_text("utf-8").replace("__PORTFOLIO_URL__", html.escape(bf.SITE["portfolio_url"]))
     (DOCS / "stats.html").write_text(page.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")), "utf-8")
     # 給另一個網站監看用：太久沒更新時，由對方的「互相監看」開 Issue

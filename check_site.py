@@ -144,7 +144,7 @@ def site():
     if "/*DATA*/null" in (ROOT / "docs" / "stats.html").read_text("utf-8"):
         bad.append("統計頁沒有帶入資料")
     wb = load_workbook(ROOT / "docs" / "fund-query.xlsx", read_only=True)
-    if not {"查詢", "抓取日期", "查詢資料"} <= set(wb.sheetnames) or sum(1 for _ in wb["查詢資料"].iter_rows()) != total + 1:
+    if not {"查詢", "全部通路", "抓取日期", "查詢資料"} <= set(wb.sheetnames) or sum(1 for _ in wb["查詢資料"].iter_rows()) != total + 1:
         bad.append("Excel 工作表或筆數不符")
     for name, day, _, note in bf.source_dates(data["meta"]):
         print(f"{name}：{day}{'　' + note if note else ''}")

@@ -1351,6 +1351,7 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 QUERY_BANKS = {"國泰": "國泰世華", "北富": "台北富邦", "玉山": "玉山銀行", "元大": "元大銀行",
          "台新": "台新銀行", "中信": "中國信託", "彰銀": "彰化銀行", "凱基": "凱基證券", "永豐": "永豐金證券", "群益": "群益證券", "元大證": "元大證券", "富邦證": "富邦證券"}
 LONG_NAME = {"國泰"}
+ALL_BANKS = "全部"  # 查詢網頁的「全部」選項；不是通路
 
 # 資產類別與顯示順序；沒列到的新基金由 guess_asset 依名稱判斷，並在執行時提醒
 ASSETS = CFG["assets"]
@@ -1562,6 +1563,54 @@ def source_dates(meta: dict) -> list[list[str]]:
     return out
 
 
+def add_all_sheet(wb, rows: list[dict], black, white, font, box, mid) -> None:
+    """「全部通路」工作表：一檔一列，12 家下單代碼並列；點代碼格時旁邊顯示該通路的風險等級。"""
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    ws = wb.create_sheet("全部通路", 1)
+    colors, funds = theme(ALL_BANKS), {}
+    for r in rows:
+        funds.setdefault(r["mdj"].upper(), []).append(r)
+    rank = lambda r: (list(colors).index(r["asset"]), fund_rank(ALL_BANKS, r["fund"], ASSET_OF.get(r["fund"], ("", 900))[1]), r["fund"], *r["_k"][6:])  # noqa: E731
+    heads = ["資產類別", "標的", "級別", "幣別", "收費", "基金名稱", "年化配息率"]
+    ws.append(["下單代碼：12 家通路並列。用第 2 列的篩選鈕選標的、幣別或收費；點代碼格會顯示該通路的風險等級；「-」表示該通路的上架清單裡沒有這一檔"])
+    ws.append(heads + list(QUERY_BANKS.values()))
+    tips: dict[tuple[str, str], list[str]] = {}  # (標題, 風險等級) → 儲存格
+    gray = PatternFill("solid", start_color="F2F2F2", end_color="F2F2F2")
+    for i, group in enumerate(sorted(funds.values(), key=lambda g: rank(g[0])), 3):
+        r, by = group[0], {x["bank"]: x for x in group}
+        rate = "未抓到" if r["miss"] else (r["rate"] / 100 if r["rate"] is not None else "-")
+        ws.append([r["asset"], r["fund"], r["cls"] or "-", r["cur"], r["fee"], min((x["name"] for x in group), key=len), rate]
+                  + [by[b]["code"] if b in by else "-" for b in QUERY_BANKS])
+        for c in ws[i]:
+            c.font, c.border, c.alignment = font, box, mid
+        for j in (2, 6):
+            ws.cell(i, j).alignment = Alignment(vertical="center")
+        c = ws.cell(i, 1)
+        c.fill = PatternFill("solid", start_color=colors[r["asset"]], end_color=colors[r["asset"]])
+        c.font = Font(name="Microsoft JhengHei", bold=True, color=text_on(colors[r["asset"]]))
+        ws.cell(i, 7).number_format = "0.00%"
+        for j, b in enumerate(QUERY_BANKS, len(heads) + 1):
+            c = ws.cell(i, j)
+            c.number_format = "@"
+            if b in by:
+                tips.setdefault(("風險屬性" if b in ("國泰", "中信") else "風險等級", by[b]["risk"]), []).append(c.coordinate)
+            else:
+                c.fill = gray
+    for (title, risk), cells in tips.items():
+        for k in range(0, len(cells), 100):  # 一條規則的範圍太長 Excel 會打不開，分批
+            dv = DataValidation(showInputMessage=True, promptTitle=title, prompt=risk, sqref=" ".join(cells[k:k + 100]))
+            ws.add_data_validation(dv)
+    for c in ws[2]:
+        c.fill, c.font, c.border, c.alignment = black, white, box, mid
+    for j, w in enumerate([11, 26, 7, 10, 7, 52, 13] + [13] * len(QUERY_BANKS), 1):
+        ws.column_dimensions[get_column_letter(j)].width = w
+    ws.freeze_panes = "G3"
+    ws.auto_filter.ref = f"A2:{get_column_letter(ws.max_column)}{ws.max_row}"
+
+
 def add_query_sheets(rows: list[dict], meta: dict, path: Path) -> None:
     from openpyxl import load_workbook
     from openpyxl.formatting.rule import FormulaRule
@@ -1625,10 +1674,11 @@ def add_query_sheets(rows: list[dict], meta: dict, path: Path) -> None:
         s.column_dimensions[col].width = w
     s.freeze_panes = "A2"
 
+    add_all_sheet(wb, rows, black, white, font, box, mid)
     q.sheet_view.showGridLines = False
     q["A1"] = "貝萊德基金　通路查詢"
     q["A1"].font = Font(name="Microsoft JhengHei", bold=True, size=18)
-    q["A2"] = "黃色格子用下拉選單選取；標的選單只列出符合左邊條件的標的，最多選 6 檔，全部留空 = 全部列出。標的變紅色 = 不符合目前條件"
+    q["A2"] = "黃色格子用下拉選單選取；標的選單只列出符合左邊條件的標的，最多選 6 檔，全部留空 = 全部列出。標的變紅色 = 不符合目前條件。12 家代碼並列請看「全部通路」工作表"
     for i, (lab, val, col) in enumerate((("通路", "國泰世華", "A"), ("資產類別", "全部", "B"), ("收費", "後收", "C"), ("幣別", "全部", "D")), 3):
         q.cell(i, 1, lab)
         q.cell(i, 2, val)
@@ -1694,6 +1744,9 @@ def write_query_html(rows: list[dict], meta: dict, path: Path, hist: dict | None
             "div": {c: h for c, h in (hist or {}).items() if c in {r["mdj"] for r in rows}},
             "order": {b: list(dict.fromkeys(f for _, f in sorted((r["_k"][4], r["fund"]) for r in rows if r["bank"] == b))) for b in QUERY_BANKS},
             "src": source_dates(meta), "level": RISK_LEVEL, "fill": RISK_FILL, "rows": [[r[k] for k in keys] for r in rows]}
+    # 「全部」：一檔一列、各家代碼並排；未設定的通路用北富的順序與預設配色
+    data["theme"][ALL_BANKS] = {a: [c, text_on(c)] for a, c in theme(ALL_BANKS).items()}
+    data["order"][ALL_BANKS] = sorted({r["fund"] for r in rows}, key=lambda f: (fund_rank(ALL_BANKS, f, ASSET_OF.get(f, ("", 900))[1]), f))
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     page = QUERY_HTML.replace("__SITE_URL__", html.escape(SITE["url"])).replace("__PORTFOLIO_URL__", html.escape(SITE["portfolio_url"]))
     path.write_text(page.replace("/*DATA*/null", blob), "utf-8")
@@ -1760,15 +1813,32 @@ header .w{position:relative;padding-right:84px}#menu{position:absolute;right:20p
 @media(max-width:860px){#menu{right:14px;top:10px}header .w{padding-right:66px}}
 .hd{text-align:right}.hd p{margin:0}#badge{display:inline-block;margin-top:4px;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:700;text-decoration:none;background:#1d6b3a;color:#fff}#badge.warn{background:#ffce00;color:#111}#badge.bad{background:#c8102e;color:#fff}@media(max-width:860px){.hd{text-align:left}}
 .btn{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:6px;padding:6px 14px;color:var(--ink);text-decoration:none;white-space:nowrap}.btn:hover{background:var(--soft)}.btn:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+/* 「全部」：各家代碼並排，在表格內捲動；表頭、資產類別、基金名稱固定 */
+body.all .w{max-width:1800px}
+#tip{position:fixed;z-index:30;pointer-events:none;border:1px solid #333;border-radius:4px;padding:3px 9px;font-size:14px;font-weight:700;color:#111;white-space:nowrap;box-shadow:0 2px 8px #0003}.all .cd{cursor:help}
+.sc{overflow:auto;max-height:82vh;border:1px solid #333;container-type:inline-size}
+#t.all{--a:84px;--n:356px;border-collapse:separate;border-spacing:0;font-size:14px;font-weight:700}
+.all>thead th{position:sticky;top:0;z-index:3;height:36px;background:#000;color:#fff;padding:4px 8px;white-space:nowrap;border:solid #555;border-width:0 1px 1px 0}
+.all>thead tr+tr th{top:36px;font-size:14px}
+.all>tbody>tr>td{border:solid #333;border-width:0 1px 1px 0;padding:5px 8px;text-align:center;white-space:nowrap;background:#fff}
+.all>thead .s1,.all .s1{position:sticky;left:0;width:var(--a);min-width:var(--a)}.all>tbody .s1{z-index:1;vertical-align:top}
+.all>thead .s2,.all .s2{position:sticky;left:var(--a)}.all>tbody>tr>.s2{z-index:1;text-align:left;white-space:normal;min-width:var(--n);max-width:var(--n)}
+.all>thead .s1,.all>thead .s2{z-index:4}.all>tbody>tr>.no{color:#767676;font-weight:400;background:#f2f2f2}
+.all>tbody>tr[data-c]:hover>td:not(.s1){box-shadow:inset 0 0 0 99px #ffce0022}
+#out .all>tbody>tr.d>td{padding:0;text-align:left;font-weight:400;white-space:normal}.all .in{position:sticky;left:var(--a);width:calc(100cqw - var(--a));padding:10px 12px}
+.all .gh{position:sticky;left:calc(var(--a) + var(--n) + 10px)}.all>thead .g{text-align:left}
+@media(max-width:1250px){#t.all{--n:230px}}
+@media(max-width:860px){#t.all{--a:44px;--n:136px;font-size:13px}.all>tbody>tr>.s2{overflow-wrap:anywhere}.all>thead .s1{white-space:normal;padding:2px;font-size:12px}.all .cat{writing-mode:vertical-rl;margin:auto;letter-spacing:.1em}.all>thead th,.all>tbody>tr>td{padding:5px 6px}.all .in{padding:8px 4px}}
 @media(max-width:600px){#banks button{font-size:15px;padding:6px 2px}
-#t{table-layout:fixed}#t>thead th,#t>tbody>tr[data-c]>td{font-size:13px!important;padding:6px 4px!important;white-space:normal!important;overflow-wrap:anywhere}
-#t>thead th:nth-child(1){width:34px}#t>thead th:nth-child(3){width:58px}#t>thead th:nth-child(4){width:50px}#t>thead th:nth-child(5){width:78px}#t>tbody>tr[data-c]>td:last-child{font-size:12px!important;padding:6px 2px!important}
+#t:not(.all){table-layout:fixed}#t:not(.all)>thead th,#t:not(.all)>tbody>tr[data-c]>td{font-size:13px!important;padding:6px 4px!important;white-space:normal!important;overflow-wrap:anywhere}
+#t:not(.all)>thead th:nth-child(1){width:34px}#t:not(.all)>thead th:nth-child(3){width:58px}#t:not(.all)>thead th:nth-child(4){width:50px}#t:not(.all)>thead th:nth-child(5){width:78px}#t:not(.all)>tbody>tr[data-c]>td:last-child{font-size:12px!important;padding:6px 2px!important}
 .cat{writing-mode:vertical-rl;margin:auto;letter-spacing:.1em}#out tr.d>td{padding:8px 4px}.dv{overflow-x:auto}.dv table{font-size:11.5px}.dv th,.dv td{padding:4px 2px;white-space:normal}.dv td{white-space:nowrap}
 #dates th,#dates td{padding:6px 4px;font-size:13px}#dates tr>:nth-child(3){display:none}}
 </style></head><body><noscript><p style="padding:16px;background:#fff3b0">這個頁面需要開啟 JavaScript 才能查詢；也可以直接<a href="fund-query.xlsx">下載 Excel</a>。</p></noscript>
 <header><div class="w"><h1>貝萊德基金通路查詢</h1><div class="hd"><p id="asof"></p><p id="cnt" hidden></p><p><a id="badge" href="#dates"></a></p></div>
 <details id="menu"><summary aria-label="選單" title="選單"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M0 1.5h22M0 9h22M0 16.5h22" stroke="currentColor" stroke-width="3"/></svg></summary>
 <nav aria-label="切換網站"><a href="./" aria-current="page">基金通路查詢<small>配息率、風險等級、下單代碼</small></a><a href="__PORTFOLIO_URL__">投資配置查詢<small>貝萊德官網資料：配置、參考指標、前十大持股</small></a><a href="stats.html">使用統計<small>兩個網站的人數與用量</small></a></nav></details></div></header>
+<div id="tip" role="status" hidden></div>
 <div class="w">
 <div id="banks" role="group" aria-label="選擇通路"></div>
 <div class="f"><div id="fee" role="group" aria-label="收費方式"><span>收費</span></div><div id="asset" role="group" aria-label="資產類別"><span>資產類別</span></div>
@@ -1776,7 +1846,7 @@ header .w{position:relative;padding-right:84px}#menu{position:absolute;right:20p
 <main><aside><input type="search" id="q" placeholder="搜尋標的、級別或下單代碼" aria-label="搜尋標的、級別或下單代碼"><details id="pick" open><summary>選擇標的 <span id="pn"></span></summary>
 <button id="clear">清除選取</button><div id="funds"></div></details></aside>
 <section><div class="bar"><h2 id="ttl" aria-live="polite"></h2><div><button id="sort" aria-pressed="false">配息率高到低</button><button id="copy">複製表格</button><a class="btn" id="xlsx" href="fund-query.xlsx" download>下載 Excel</a></div></div>
-<p class="src" id="src"></p><div id="out"></div><p class="note" id="note"></p><p class="note">點任一列可展開最近的配息紀錄，再點一次收合。複製表格時不含展開的內容，可直接貼到 PowerPoint、Excel 或 Word。</p>
+<p class="src" id="src"></p><div id="out"></div><p class="note" id="note"></p><p class="note">點基金名稱可展開最近的配息紀錄，再點一次收合。複製表格時不含展開的內容，可直接貼到 PowerPoint、Excel 或 Word。</p>
 <p class="note">基金配息率不代表基金報酬率，且過去配息率不代表未來配息率；基金淨值可能因市場因素而上下波動。下單前請以各銀行公告為準。</p>
 <p class="note">本網頁為個人整理的公開資料，非貝萊德或各銀行的官方網站，不構成投資建議。</p>
 <p class="note" id="cntn" hidden>線上人數為最近約 2 分半內開著本頁的瀏覽器數，累計人數為不重複的瀏覽器數，同一瀏覽器隔 30 分鐘以上再使用則人次加 1。只記錄隨機編號、最後使用時間，以及各通路、基金與功能每天被點的總次數；不記錄是誰點的，也不記錄姓名、IP 或搜尋文字。<a href="stats.html">看使用統計</a></p>
@@ -1785,18 +1855,22 @@ header .w{position:relative;padding-right:84px}#menu{position:absolute;right:20p
 const D=/*DATA*/null,$=i=>document.getElementById(i),KEY='brfund1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const R=D.rows.map(([bank,asset,fund,cls,cur,fee,name,rate,risk,code,date,miss,mdj])=>({bank,asset,fund,cls,cur,fee,name,rate,risk,code,date,miss,mdj}));
+// 「全部」：同一檔（MoneyDJ 代號相同）合併成一列，codes、risks 是各通路的下單代碼與風險等級
+const ALL='全部',G=[...R.reduce((m,r)=>{const k=r.mdj.toUpperCase(),g=m.get(k);if(g){g.codes[r.bank]=r.code;g.risks[r.bank]=r.risk;if(r.name.length<g.name.length)g.name=r.name}else m.set(k,{...r,bank:ALL,code:k,codes:{[r.bank]:r.code},risks:{[r.bank]:r.risk}});return m},new Map()).values()];
+{const t=Object.keys(D.theme[ALL]),o=D.order[ALL],n=r=>+r.cls.slice(1)||0;G.sort((a,b)=>t.indexOf(a.asset)-t.indexOf(b.asset)||o.indexOf(a.fund)-o.indexOf(b.fund)||(a.fee==='後收'?0:1)-(b.fee==='後收'?0:1)||n(a)-n(b)||D.curs.indexOf(a.cur)-D.curs.indexOf(b.cur))}
+const pool=()=>S.bank===ALL?G:R;
 let S={bank:D.banks[0][0],fee:'後收',asset:'全部',cur:'全部',sort:false,pick:{}};const OPEN=new Set();let plain=false;
 const key=r=>r.bank+r.code;
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&D.banks.some(b=>b[0]===o.bank))S={...S,...o}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&(o.bank===ALL||D.banks.some(b=>b[0]===o.bank)))S={...S,...o}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const toggle=(m,v)=>{const a=m[S.bank]||[];m[S.bank]=a.includes(v)?a.filter(x=>x!==v):[...a,v]};
 const btns=(id,vals,key)=>{$(id).querySelectorAll('button').forEach(b=>b.remove());for(const [v,l] of vals){const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',S[key]===v);b.onclick=()=>{if(key==='bank')track('bank:'+v);S[key]=v;draw()};$(id).append(b)}};
-const base=()=>byFund(R.filter(r=>r.bank===S.bank&&(S.fee==='全部'||r.fee===S.fee)&&(S.asset==='全部'||r.asset===S.asset)&&(S.cur==='全部'||r.cur===S.cur)));
+const base=()=>byFund(pool().filter(r=>r.bank===S.bank&&(S.fee==='全部'||r.fee===S.fee)&&(S.asset==='全部'||r.asset===S.asset)&&(S.cur==='全部'||r.cur===S.cur)));
 // 收費選「全部」：同標的排一起，標的內後收在前，其餘維持風險低→高、級別小→大（sort 為穩定排序）
 const byFund=rows=>{if(S.fee!=='全部')return rows;const o=D.order[S.bank],t=Object.keys(D.theme[S.bank]),f=r=>r.fee==='後收'?0:1;return rows.sort((a,b)=>t.indexOf(a.asset)-t.indexOf(b.asset)||o.indexOf(a.fund)-o.indexOf(b.fund)||f(a)-f(b))};
 const norm=s=>s.normalize('NFKC').toLowerCase();
 // 搜尋：空白分隔的每個詞都要出現在名稱、級別、幣別、下單代碼或 MoneyDJ 代號
-const hit=()=>{const w=norm($('q').value).split(/\s+/).filter(Boolean);return r=>{const h=norm([r.name,r.fund,r.cls,r.code,r.mdj].join(' '));return w.every(x=>h.includes(x))}};
+const hit=()=>{const w=norm($('q').value).split(/\s+/).filter(Boolean);return r=>{const h=norm([r.name,r.fund,r.cls,r.code,r.mdj,...Object.values(r.codes||{})].join(' '));return w.every(x=>h.includes(x))}};
 function funds(){const rows=base().filter(hit()),pick=S.pick[S.bank]||[],m=new Map();
  for(const r of rows){const k=r.asset;if(!m.has(k))m.set(k,new Map());m.get(k).set(r.fund,(m.get(k).get(r.fund)||0)+1)}
  $('funds').innerHTML=[...m].map(([a,f])=>`<h3>${esc(a)}</h3>`+[...f].map(([n,c])=>`<label><input type="checkbox" value="${esc(n)}"${pick.includes(n)?' checked':''}>${esc(n)}<i>${c}</i></label>`).join('')).join('')||'<p>沒有符合的標的</p>';
@@ -1806,6 +1880,7 @@ function detail(r){const d=D.div[r.mdj],u=D.divurl[+/^AC/i.test(r.mdj)]+encodeUR
  return `<p>資料抓取日 ${esc((D.meta.got_old||{})[r.mdj]||D.meta.got)}。最近 ${d.length} 筆配息（${esc(d.at(-1)[0])} 至 ${esc(d[0][0])}），${esc(r.cur)}計價。來源：${a}</p><div class="dv" tabindex="0"><table><thead><tr>${['配息基準日','除息日','發放日','每單位配息','年化配息率'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${d.map(x=>`<tr>${x.map((v,i)=>`<td>${esc(v||'-')}${i===4&&v?'%':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 function table(){const pick=S.pick[S.bank]||[];let rows=base().filter(pick.length?r=>pick.includes(r.fund):hit());
  const th=D.theme[S.bank],order=Object.keys(th);if(S.sort)rows=[...rows].sort((a,b)=>order.indexOf(a.asset)-order.indexOf(b.asset)||(b.rate??-1)-(a.rate??-1));
+ document.body.classList.toggle('all',S.bank===ALL);if(S.bank===ALL)return tableAll(rows,th);
  const bn=D.banks.find(b=>b[0]===S.bank)[1],sr=D.src.find(x=>x[0]===bn),mj=D.src.at(-1);
  $('src').innerHTML=`上架清單、風險等級抓取日 <b>${esc(sr[1])}</b>${sr[3]?` <span class="old">${esc(sr[3])}</span>`:''}　配息率抓取日 <b>${esc(mj[1])}</b>`;$('ttl').textContent=`${bn}　${rows.length} 檔`;
  if(!rows.length){$('out').innerHTML='<p class="empty">目前條件下沒有基金。請改搜尋文字、收費、資產類別或幣別，或按「清除選取」。</p>';return}
@@ -1818,12 +1893,33 @@ function table(){const pick=S.pick[S.bank]||[];let rows=base().filter(pick.lengt
  $('out').innerHTML=s+'</tbody></table>';
  const ds=[...new Set(rows.filter(r=>r.date).map(r=>r.date))].sort();
  $('note').textContent=`資料來源：MoneyDJ、${bn}網站。`+(ds.length?`配息基準日 ${ds.length>1?ds[0]+' 至 '+ds.at(-1):ds[0]}。`:'')}
-function draw(){if(S.asset!=='全部'&&!R.some(r=>r.bank===S.bank&&r.asset===S.asset))S.asset='全部';btns('banks',D.banks,'bank');btns('fee',[['後收','後收 (B)'],['前收','前收 (A)'],['全部','全部']],'fee');btns('asset',[['全部','全部'],...Object.keys(D.theme[S.bank]).filter(a=>R.some(r=>r.bank===S.bank&&r.asset===a)).map(a=>[a,a])],'asset');$('cur').value=S.cur;$('sort').setAttribute('aria-pressed',S.sort);funds();table();save()}
+// 「全部」的表格：畫面用 class，複製時（plain）改用行內樣式，貼到 PowerPoint、Excel 才會保留格式
+function tableAll(rows,th){const nb=D.banks.length,bs=D.src.filter(x=>D.banks.some(b=>b[1]===x[0])),old=D.banks.filter(b=>b[0] in (D.meta.stale||{})).map(b=>b[1]),ds0=bs.map(x=>x[1]).sort(),mj=D.src.at(-1);
+ $('src').innerHTML=`上架清單抓取日 <b>${esc(ds0[0]===ds0.at(-1)?ds0[0]:ds0[0]+' 至 '+ds0.at(-1))}</b>${old.length?` <span class="old">${esc(old.join('、'))}沿用上次成功的版本</span>`:''}　配息率抓取日 <b>${esc(mj[1])}</b>`;$('ttl').textContent=`全部通路　${rows.length} 檔`;
+ if(!rows.length){$('out').innerHTML='<p class="empty">目前條件下沒有基金。請改搜尋文字、收費、資產類別或幣別，或按「清除選取」。</p>';return}
+ const c='border:1px solid #333;padding:5px 8px;font-weight:bold;font-size:15px;white-space:nowrap;',y=(cls,css)=>plain?`style="${c}${css}"`:`class="${cls}"`,h='background:#000000;color:#ffffff;text-align:center;',w='background:#ffffff;color:#111111;text-align:';
+ const sub={後收:' (皆為後收級別)',前收:' (皆為前收級別)'}[S.fee]||'';
+ let s=`<table id="t"${plain?' style="border-collapse:collapse"':' class="all"'}><thead><tr><th scope="col" rowspan="2" ${y('s1',h)}>資產類別</th><th scope="col" rowspan="2" ${y('s2',h)}>基金名稱${sub}</th><th scope="col" rowspan="2" ${y('',h)}>年化配息率</th><th scope="colgroup" colspan="${nb}" ${y('g',h)}><span class="gh">下單代碼</span></th></tr><tr>${D.banks.map(b=>`<th scope="col" ${y('',h)}>${esc(b[1])}</th>`).join('')}</tr></thead><tbody>`,prev='';
+ for(const r of rows){const o=!plain&&OPEN.has(key(r)),[bg,fg]=th[r.asset];s+=`<tr data-c="${esc(r.code)}">`;
+  if(r.asset!==prev){s+=`<td rowspan="${rows.filter(x=>x.asset===r.asset).reduce((n,x)=>n+1+(!plain&&OPEN.has(key(x))),0)}" ${plain?y('',`background:#${bg};color:#${fg};text-align:center`):`class="s1" style="background:#${bg};color:#${fg}"`}>${plain?esc(r.asset):`<span class="cat">${esc(r.asset)}</span>`}</td>`;prev=r.asset}
+  s+=`<td ${y('s2',w+'left')}>${plain?esc(r.name):`<button class="x" aria-expanded="${o}">${esc(r.name)}</button>`}</td><td ${y('',w+'center')}>${r.miss?'未抓到':r.rate==null?'-':r.rate.toFixed(2)+'%'}</td>`+D.banks.map(([b])=>r.codes[b]?`<td ${y('cd',w+'center')}${plain?'':` data-b="${esc(b)}"`}>${esc(r.codes[b])}</td>`:`<td ${y('no',w+'center')}>-</td>`).join('')+'</tr>';
+  if(o)s+=`<tr class="d"><td colspan="${nb+2}"><div class="in">${detail(r)}</div></td></tr>`}
+ const box=$('out').querySelector('.sc'),x=box?.scrollLeft||0,z=box?.scrollTop||0;$('out').innerHTML=(plain?'':'<div class="sc" tabindex="0" role="region" aria-label="各通路下單代碼，可左右捲動">')+s+'</tbody></table>'+(plain?'':'</div>');
+ if(!plain){const n=$('out').querySelector('.sc');n.scrollLeft=x;n.scrollTop=z}
+ const ds=[...new Set(rows.filter(r=>r.date).map(r=>r.date))].sort();
+ $('note').textContent='滑鼠移到代碼上或點一下，會顯示該通路的風險等級。「-」表示該通路的上架清單裡沒有這一檔。資料來源：MoneyDJ、各通路網站。'+(ds.length?`配息基準日 ${ds.length>1?ds[0]+' 至 '+ds.at(-1):ds[0]}。`:'')}
+function draw(){if(S.asset!=='全部'&&!pool().some(r=>r.bank===S.bank&&r.asset===S.asset))S.asset='全部';btns('banks',[[ALL,'全部'],...D.banks],'bank');btns('fee',[['後收','後收 (B)'],['前收','前收 (A)'],['全部','全部']],'fee');btns('asset',[['全部','全部'],...Object.keys(D.theme[S.bank]).filter(a=>pool().some(r=>r.bank===S.bank&&r.asset===a)).map(a=>[a,a])],'asset');$('cur').value=S.cur;$('sort').setAttribute('aria-pressed',S.sort);funds();table();save()}
 $('cur').innerHTML=['全部',...D.curs].map(c=>`<option>${c}</option>`).join('');
 $('cur').onchange=e=>{S.cur=e.target.value;draw()};$('q').oninput=()=>{funds();table()};$('sort').onclick=()=>{S.sort=!S.sort;draw()};
 $('clear').onclick=()=>{S.pick[S.bank]=[];$('q').value='';draw()};
 $('funds').onchange=e=>{toggle(S.pick,e.target.value);const n=(S.pick[S.bank]||[]).length;$('pn').textContent=n?`（已選 ${n}）`:'（未選＝全部）';table();save()};
-$('out').onclick=e=>{const t=e.target.closest('tr[data-c]');if(t&&!String(getSelection())){const k=S.bank+t.dataset.c;if(OPEN.has(k))OPEN.delete(k);else{OPEN.add(k);const r=R.find(x=>key(x)===k);if(r&&r.mdj)track('fund:'+r.mdj.toUpperCase())}table();if(e.target.closest('.x'))$('out').querySelector(`tr[data-c="${CSS.escape(t.dataset.c)}"] .x`)?.focus({preventScroll:true})}};
+// 「全部」：滑鼠移到代碼或點一下，旁邊的小框顯示該通路的風險等級；捲動、點別處或按 Esc 就收起
+const tip=$('tip'),noTip=()=>{tip.hidden=true},riskTip=td=>{const b=td.dataset.b,r=G.find(x=>x.code===td.parentNode.dataset.c),k=r.risks[b],q=td.getBoundingClientRect();
+ tip.textContent=`${['國泰','中信'].includes(b)?'風險屬性':'風險等級'}：${k}`;tip.style.background='#'+(D.fill[D.level[k]]||'ffffff');tip.hidden=false;
+ const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(4,Math.min(q.left+q.width/2-w/2,document.documentElement.clientWidth-w-4))+'px';tip.style.top=(q.bottom+h+6>innerHeight?q.top-h-4:q.bottom+4)+'px'};
+$('out').onmouseover=e=>{const c=e.target.closest('td[data-b]');c?riskTip(c):noTip()};$('out').onmouseleave=noTip;
+document.addEventListener('pointerdown',noTip,true);document.addEventListener('scroll',noTip,true);document.addEventListener('keydown',e=>{if(e.key==='Escape')noTip()});
+$('out').onclick=e=>{const cd=e.target.closest('td[data-b]');if(cd)return riskTip(cd);const t=e.target.closest('tr[data-c]');if(t&&!String(getSelection())){const k=S.bank+t.dataset.c;if(OPEN.has(k))OPEN.delete(k);else{OPEN.add(k);const r=pool().find(x=>key(x)===k);if(r&&r.mdj)track('fund:'+r.mdj.toUpperCase())}table();if(e.target.closest('.x'))$('out').querySelector(`tr[data-c="${CSS.escape(t.dataset.c)}"] .x`)?.focus({preventScroll:true})}};
 $('copy').onclick=()=>{if(!$('t'))return;plain=true;table();const t=$('t');const s=getSelection(),r=document.createRange();r.selectNode(t);s.removeAllRanges();s.addRange(r);let ok=false;try{ok=document.execCommand('copy')}catch(e){}s.removeAllRanges();plain=false;table();if(ok)track('act:copy');$('copy').textContent=ok?'已複製':'請改用選取後複製';setTimeout(()=>$('copy').textContent='複製表格',1800)};
 $('xlsx').onclick=()=>track('act:xlsx');
 $('dl').innerHTML=D.src.map(([n,d,c,m])=>`<tr><th scope="row">${esc(n)}</th><td>${esc(d)}</td><td>${esc(c)}</td><td>${m?`<span class="old">${esc(m)}</span>`:'每個工作日自動抓取'}</td></tr>`).join('');
