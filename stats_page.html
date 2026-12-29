@@ -41,10 +41,10 @@ details.tb{margin-top:16px}details.tb summary{cursor:pointer;min-height:32px;fon
 .scroll{overflow:auto;max-height:420px}table{border-collapse:collapse;width:100%;font-size:calc(14*var(--u));font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--grid);padding:6px 10px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead th{background:#111;color:#fff;position:sticky;top:0}
 .note{color:var(--sub);font-size:calc(14*var(--u))}.note li{margin:3px 0}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.w{padding-inline:14px}header .w{padding-right:66px}#menu{right:14px;top:10px}}
-/* 依視窗寬度自動伸縮，不判斷機型：內容撐滿視窗；1600px 以下 --u 為 1px，更寬時字級與欄寬等比放大；env() 避開手機瀏海 */
+/* 依視窗寬度自動伸縮，不判斷機型：內容依文字大小決定寬度並置中；1600px 以下 --u 為 1px，更寬時字級與欄寬等比放大；env() 避開手機瀏海 */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--u:clamp(1px,.65px + .0219vw,1.6px);--pad:max(clamp(14px,1.55vw,56px),env(safe-area-inset-left),env(safe-area-inset-right))}
-.w{padding-inline:var(--pad)}header .w{padding-right:calc(var(--pad) + 52px)}#menu{right:var(--pad)}
+.w{padding-inline:var(--pad);max-width:calc(1240*var(--u))}header .w{padding-right:calc(var(--pad) + 52px)}#menu{right:var(--pad)}
 </style></head><body>
 <header><div class="w"><h1>使用統計</h1><p id="asof"></p>
 <details id="menu"><summary aria-label="選單" title="選單"><svg width="22" height="18" viewBox="0 0 22 18" style="width:22px" aria-hidden="true"><path d="M0 1.5h22M0 9h22M0 16.5h22" stroke="currentColor" stroke-width="3"/></svg></summary>
