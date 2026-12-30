@@ -1,6 +1,6 @@
 # 貝萊德基金通路查詢
 
-網站：https://toooooooommyccccc05.github.io/fund-query/
+網站：https://joanyen628.github.io/fund-query/
 
 依銀行與證券通路查詢基金名稱、年化配息率、風險等級與下單代碼。資料整理自 12 家通路與 MoneyDJ 的公開頁面，每週一至週五早上自動更新。
 
