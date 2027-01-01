@@ -1,5 +1,11 @@
 {
- "checked": "2026-12-31 11:43",
- "problems": [],
+ "checked": "2027-01-01 11:50",
+ "problems": [
+  {
+   "name": "群益證券",
+   "why": "沒有抓到任何基金。網頁沿用 2026-12-31 的資料",
+   "fix": "先開 https://wwwfund.capital.com.tw 看網站是否正常；正常就查 README「異常處理手冊」的對照表"
+  }
+ ],
  "notes": []
 }
